@@ -1,9 +1,9 @@
 <%
-  var title = 'Kelola Lisensi';
+  var title = t("Kelola Lisensi", "Manage licenses");
   var currentPage = 'licenses';
   function fmtDate(d) {
     if (!d) return '-';
-    return new Date(d).toLocaleDateString('id-ID', { year: 'numeric', month: 'short', day: 'numeric' });
+    return new Date(d).toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' });
   }
   function licStatus(lic) {
     if (lic.revoked) return 'revoked';
@@ -24,41 +24,41 @@
 
   var body = `
     <div class="admin-page-header">
-      <div class="admin-page-title">Lisensi</div>
+      <div class="admin-page-title">${ t("Lisensi", "Licenses") }</div>
     </div>
 
     <!-- Filter bar -->
     <form method="GET" action="/admin/licenses">
       <div class="filter-bar">
         <div class="form-group">
-          <label>Cari Username</label>
-          <input type="text" name="search" value="${ filters.search || '' }" placeholder="username...">
+          <label for="f-search">${ t("Cari username", "Search username") }</label>
+          <input id="f-search" type="text" name="search" value="${ esc(filters.search) }" placeholder="username...">
         </div>
         <div class="form-group">
-          <label>Script</label>
-          <select name="script">
-            <option value="">Semua</option>
+          <label for="f-script">Script</label>
+          <select id="f-script" name="script">
+            <option value="">${ t("Semua", "All") }</option>
             ${ scriptTypes.map(st => `<option value="${ st.code }" ${ filters.script === st.code ? 'selected' : '' }>${ st.code }</option>`).join('') }
           </select>
         </div>
         <div class="form-group">
-          <label>Status</label>
-          <select name="status">
-            <option value="">Semua</option>
-            <option value="active" ${ filters.status === 'active' ? 'selected' : '' }>Aktif</option>
-            <option value="expired" ${ filters.status === 'expired' ? 'selected' : '' }>Expired</option>
-            <option value="revoked" ${ filters.status === 'revoked' ? 'selected' : '' }>Revoked</option>
+          <label for="f-status">Status</label>
+          <select id="f-status" name="status">
+            <option value="">${ t("Semua", "All") }</option>
+            <option value="active" ${ filters.status === 'active' ? 'selected' : '' }>${ t("Aktif", "Active") }</option>
+            <option value="expired" ${ filters.status === 'expired' ? 'selected' : '' }>${ t("Habis", "Expired") }</option>
+            <option value="revoked" ${ filters.status === 'revoked' ? 'selected' : '' }>${ t("Dibekukan", "Suspended") }</option>
           </select>
         </div>
         <div class="form-group" style="flex:0">
           <label>&nbsp;</label>
-          <button type="submit" class="btn btn-ghost">Filter</button>
+          <button type="submit" class="btn btn-ghost">${ t("Tampilkan", "Show") }</button>
         </div>
       </div>
     </form>
 
     <div class="text-muted text-xs mb-1">
-      ${ pagination.total } lisensi ditemukan &mdash; halaman ${ pagination.page } dari ${ pagination.totalPages }
+      ${ pagination.total } ${ t("lisensi ditemukan", "licenses found") } &mdash; ${ t("halaman", "page") } ${ pagination.page } ${ t("dari", "of") } ${ pagination.totalPages }
     </div>
 
     <div class="table-wrap mb-2">
@@ -68,29 +68,29 @@
             <th>ID</th>
             <th>Username</th>
             <th>Script</th>
-            <th>Expired</th>
-            <th>Sisa</th>
-            <th>PIN Management</th>
+            <th>${ t("Berlaku sampai", "Valid until") }</th>
+            <th>${ t("Sisa", "Left") }</th>
+            <th>PIN</th>
             <th>Status</th>
             <th></th>
           </tr>
         </thead>
         <tbody>
-          ${ licenses.length === 0 ? '<tr><td colspan="8" style="text-align:center;padding:1.5rem" class="text-muted text-sm">Tidak ada data</td></tr>' :
+          ${ licenses.length === 0 ? `<tr><td colspan="8" style="text-align:center;padding:1.5rem" class="text-muted text-sm">${ t("Tidak ada lisensi yang cocok. Coba kosongkan pencarian.", "No matching licenses. Try clearing the search.") }</td></tr>` :
             licenses.map(lic => {
               const st = licStatus(lic);
-              const label = st === 'active' ? 'Aktif' : st === 'expired' ? 'Expired' : 'Revoked';
-              const days = st === 'active' ? daysLeft(lic.expiresAt) + ' hr' : '—';
+              const label = st === 'active' ? t("Aktif", "Active") : st === 'expired' ? t("Habis", "Expired") : t("Dibekukan", "Suspended");
+              const days = st === 'active' ? daysLeft(lic.expiresAt) + t(' hari', ' days') : '—';
               return `
                 <tr>
                   <td class="td-mono text-muted">#${ lic.id }</td>
-                  <td class="td-mono">${ lic.username }</td>
+                  <td class="td-mono">${ esc(lic.username) }</td>
                   <td class="td-mono">${ lic.scriptType.code }</td>
                   <td class="td-mono">${ fmtDate(lic.expiresAt) }</td>
                   <td class="td-mono">${ days }</td>
                   <td class="td-mono" style="color:var(--c-accent)">${ lic.managementPin || '—' }</td>
                   <td><span class="badge badge-${ st }">${ label }</span></td>
-                  <td><a href="/admin/licenses/${ lic.id }/edit" class="btn btn-ghost btn-sm">Edit</a></td>
+                  <td><a href="/admin/licenses/${ lic.id }/edit" class="btn btn-ghost btn-sm">${ t("Ubah", "Edit") }</a></td>
                 </tr>
               `;
             }).join('')
@@ -101,9 +101,9 @@
 
     ${ pagination.totalPages > 1 ? `
     <div class="pagination">
-      ${ pagination.page > 1 ? `<a href="${ pageUrl(pagination.page - 1) }">← Prev</a>` : '' }
+      ${ pagination.page > 1 ? `<a href="${ pageUrl(pagination.page - 1) }">${ t("Sebelumnya", "Previous") }</a>` : '' }
       <span>${ pagination.page } / ${ pagination.totalPages }</span>
-      ${ pagination.page < pagination.totalPages ? `<a href="${ pageUrl(pagination.page + 1) }">Next →</a>` : '' }
+      ${ pagination.page < pagination.totalPages ? `<a href="${ pageUrl(pagination.page + 1) }">${ t("Berikutnya", "Next") }</a>` : '' }
     </div>
     ` : '' }
   `;

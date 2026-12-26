@@ -37,7 +37,7 @@ async function managePost(req, res) {
   if (!pinNorm || pinNorm.length < 8) {
     return res.render('public/manage', {
       step: 'input', licenses: null, pin: pinRaw,
-      error: 'Masukkan Management PIN yang valid.',
+      error: res.locals.t("Masukkan Management PIN yang valid.", "Enter a valid PIN."),
       success: null,
     });
   }
@@ -56,7 +56,7 @@ async function managePost(req, res) {
     if (!license) {
       return res.render('public/manage', {
         step: 'input', licenses: null, pin: pinRaw,
-        error: 'PIN tidak ditemukan. Pastikan kamu memasukkan PIN yang benar.',
+        error: res.locals.t("PIN tidak ditemukan. Pastikan kamu memasukkan PIN yang benar.", "PIN not found. Check that you typed it correctly."),
         success: null,
       });
     }
@@ -85,7 +85,7 @@ async function managePost(req, res) {
   } catch (err) {
     return res.render('public/manage', {
       step: 'input', licenses: null, pin: pinRaw,
-      error: 'Terjadi kesalahan server.',
+      error: res.locals.t("Terjadi kesalahan server.", "Something went wrong on the server."),
       success: null,
     });
   }
@@ -105,11 +105,11 @@ async function changeUsername(req, res) {
   }
 
   if (!newUsername || newUsername.length < 2) {
-    return _renderDashboard(req, res, 'Username baru tidak valid.', null);
+    return _renderDashboard(req, res, res.locals.t("Username baru tidak valid.", "The new username is not valid."), null);
   }
 
   if (!voucherCode) {
-    return _renderDashboard(req, res, 'Masukkan kode voucher ganti nama.', null);
+    return _renderDashboard(req, res, res.locals.t("Masukkan kode voucher ganti nama.", "Enter your username change voucher code."), null);
   }
 
   try {
@@ -119,10 +119,10 @@ async function changeUsername(req, res) {
     });
 
     if (!nameVoucher) {
-      return _renderDashboard(req, res, 'Voucher ganti nama tidak ditemukan.', null);
+      return _renderDashboard(req, res, res.locals.t("Voucher ganti nama tidak ditemukan.", "Username change voucher not found."), null);
     }
     if (nameVoucher.usedAt || nameVoucher.voided) {
-      return _renderDashboard(req, res, 'Voucher ganti nama sudah digunakan atau di-void.', null);
+      return _renderDashboard(req, res, res.locals.t("Voucher ganti nama sudah digunakan atau di-void.", "This username change voucher was already used or cancelled."), null);
     }
 
     const license = await prisma.license.findFirst({
@@ -132,7 +132,7 @@ async function changeUsername(req, res) {
 
     if (!license) return res.redirect('/manage');
     if (license.username === newUsername) {
-      return _renderDashboard(req, res, 'Username baru sama dengan username lama.', null);
+      return _renderDashboard(req, res, res.locals.t("Username baru sama dengan username lama.", "The new username is the same as the old one."), null);
     }
 
     // Cek konflik username
@@ -147,7 +147,7 @@ async function changeUsername(req, res) {
 
     if (conflict) {
       return _renderDashboard(req, res,
-        `Username "${newUsername}" sudah memiliki lisensi aktif untuk script ${license.scriptType.code}.`,
+        res.locals.t(`Username "${newUsername}" sudah memiliki lisensi aktif untuk script ${license.scriptType.code}.`, `Username "${newUsername}" already has a license for script ${license.scriptType.code}.`),
         null
       );
     }
@@ -197,11 +197,11 @@ async function changeUsername(req, res) {
       primaryLicense: { ...license, username: newUsername },
       pin: req.body.pin,
       error: null,
-      success: `Username berhasil diubah dari "${oldUsername}" ke "${newUsername}".`,
+      success: res.locals.t(`Username berhasil diubah dari "${oldUsername}" ke "${newUsername}".`, `Username changed from "${oldUsername}" to "${newUsername}".`),
       now: new Date(),
     });
   } catch (err) {
-    return _renderDashboard(req, res, 'Terjadi kesalahan server.', null);
+    return _renderDashboard(req, res, res.locals.t("Terjadi kesalahan server.", "Something went wrong on the server."), null);
   }
 }
 
@@ -218,7 +218,7 @@ async function extendLicense(req, res) {
   }
 
   if (!voucherCode) {
-    return _renderDashboard(req, res, 'Masukkan kode voucher untuk memperpanjang.', null);
+    return _renderDashboard(req, res, res.locals.t("Masukkan kode voucher untuk memperpanjang.", "Enter a voucher code to extend."), null);
   }
 
   try {
@@ -229,10 +229,10 @@ async function extendLicense(req, res) {
     });
 
     if (!voucher) {
-      return _renderDashboard(req, res, 'Kode voucher tidak ditemukan.', null);
+      return _renderDashboard(req, res, res.locals.t("Kode voucher tidak ditemukan.", "Voucher code not found."), null);
     }
     if (voucher.usedAt || voucher.voided) {
-      return _renderDashboard(req, res, 'Kode voucher sudah dipakai atau dibatalkan.', null);
+      return _renderDashboard(req, res, res.locals.t("Kode voucher sudah dipakai atau dibatalkan.", "This voucher code was already used or cancelled."), null);
     }
 
     // Cari license target
@@ -242,18 +242,18 @@ async function extendLicense(req, res) {
     });
 
     if (!license || license.managementPin !== sessionPin) {
-      return _renderDashboard(req, res, 'Lisensi tidak ditemukan atau PIN tidak cocok.', null);
+      return _renderDashboard(req, res, res.locals.t("Lisensi tidak ditemukan atau PIN tidak cocok.", "License not found, or the PIN does not match."), null);
     }
 
     if (voucher.scriptTypeId !== license.scriptTypeId) {
       return _renderDashboard(req, res,
-        `Voucher ini untuk script ${voucher.scriptType.code}, bukan ${license.scriptType.code}.`,
+        res.locals.t(`Voucher ini untuk script ${voucher.scriptType.code}, bukan ${license.scriptType.code}.`, `This voucher is for script ${voucher.scriptType.code}, not ${license.scriptType.code}.`),
         null
       );
     }
 
     if (license.revoked) {
-      return _renderDashboard(req, res, 'Lisensi ini sedang dibekukan (revoked). Hubungi admin.', null);
+      return _renderDashboard(req, res, res.locals.t("Lisensi ini sedang dibekukan. Hubungi admin.", "This license is suspended. Contact the admin."), null);
     }
 
     const now = new Date();
@@ -286,18 +286,18 @@ async function extendLicense(req, res) {
       orderBy: { createdAt: 'asc' },
     });
 
-    const exDate = newExpiresAt.toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
+    const exDate = newExpiresAt.toLocaleDateString(res.locals.locale, { year: 'numeric', month: 'long', day: 'numeric' });
     return res.render('public/manage', {
       step: 'dashboard',
       licenses: allLicenses,
       primaryLicense: license,
       pin: req.body.pin,
       error: null,
-      success: `Lisensi ${license.scriptType.code} berhasil diperpanjang +${voucher.durationDays} hari. Berlaku hingga ${exDate}.`,
+      success: res.locals.t(`Lisensi ${license.scriptType.code} berhasil diperpanjang +${voucher.durationDays} hari. Berlaku hingga ${exDate}.`, `License ${license.scriptType.code} extended by ${voucher.durationDays} days. Valid until ${exDate}.`),
       now: new Date(),
     });
   } catch (err) {
-    return _renderDashboard(req, res, 'Terjadi kesalahan server.', null);
+    return _renderDashboard(req, res, res.locals.t("Terjadi kesalahan server.", "Something went wrong on the server."), null);
   }
 }
 

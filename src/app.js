@@ -5,7 +5,8 @@ require('dotenv').config();
 const express = require('express');
 const path = require('path');
 const session = require('express-session');
-const SQLiteStore = require('connect-sqlite3')(session);
+const { PrismaSessionStore } = require('@quixo3/prisma-session-store');
+const prisma = require('./lib/prisma');
 const { logger } = require('./lib/logger');
 
 const publicRoutes = require('./routes/public');
@@ -30,9 +31,9 @@ app.use(express.json());
 
 // Sessions
 app.use(session({
-  store: new SQLiteStore({
-    db: 'sessions.db',
-    dir: process.cwd(),
+  store: new PrismaSessionStore(prisma, {
+    checkPeriod: 60 * 60 * 1000, // hapus sesi kedaluwarsa tiap jam
+    dbRecordIdIsSessionId: true,
   }),
   secret: process.env.SESSION_SECRET || 'change-me',
   resave: false,
@@ -55,7 +56,6 @@ app.use((req, res, next) => {
 // Middleware untuk mengambil konfigurasi iklan global
 app.use(async (req, res, next) => {
   try {
-    const prisma = require('./lib/prisma');
     const adConfig = await prisma.systemSetting.findUnique({ where: { key: 'ad_config' } });
     res.locals.globalAd = adConfig ? JSON.parse(adConfig.value) : null;
   } catch (err) {
@@ -64,20 +64,33 @@ app.use(async (req, res, next) => {
   next();
 });
 
+// Bahasa: cookie "lang" (id default). Dipakai view & controller lewat t('teks id', 'english text')
+app.use((req, res, next) => {
+  const lang = /(?:^|;\s*)lang=en(?:;|$)/.test(req.headers.cookie || '') ? 'en' : 'id';
+  res.locals.lang = lang;
+  res.locals.locale = lang === 'en' ? 'en-GB' : 'id-ID';
+  res.locals.t = (id, en) => (lang === 'en' ? en : id);
+  res.locals.formatDatetime = (date) => (date ? new Date(date).toLocaleString(res.locals.locale, {
+    year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+  }) : '-');
+  next();
+});
+
+app.get('/lang/:lang', (req, res) => {
+  res.cookie('lang', req.params.lang === 'en' ? 'en' : 'id', { maxAge: 365 * 24 * 60 * 60 * 1000, sameSite: 'lax' });
+  let back = '/';
+  try {
+    const { pathname, search } = new URL(req.get('referer'));
+    back = pathname.replace(/^\/+/, '/') + search; // hanya path lokal, cegah open redirect
+  } catch (err) { /* tanpa referer */ }
+  // halaman hasil POST tidak punya route GET
+  back = back.replace(/^\/(manage|redeem)\/.+/, '/$1').replace(/^(\/admin\/licenses\/\d+)(\/change-username)?$/, '$1/edit');
+  res.redirect(back);
+});
+
 // Helper available in all EJS templates
-app.locals.formatDate = (date) => {
-  if (!date) return '-';
-  return new Date(date).toLocaleDateString('id-ID', {
-    year: 'numeric', month: 'short', day: 'numeric',
-  });
-};
-app.locals.formatDatetime = (date) => {
-  if (!date) return '-';
-  return new Date(date).toLocaleString('id-ID', {
-    year: 'numeric', month: 'short', day: 'numeric',
-    hour: '2-digit', minute: '2-digit',
-  });
-};
+// View merakit HTML lewat template literal, jadi input user wajib lewat esc()
+app.locals.esc = (s) => String(s ?? '').replace(/[&<>"'`]/g, (c) => `&#${c.charCodeAt(0)};`);
 app.locals.daysLeft = (expiresAt) => {
   if (!expiresAt) return 0;
   return Math.max(0, Math.ceil((new Date(expiresAt) - new Date()) / 86400000));
@@ -97,7 +110,7 @@ app.use('/api', apiRoutes);
 app.use((req, res) => {
   res.status(404).render('public/check', {
     query: null, licenses: null, username: '',
-    error: 'Halaman tidak ditemukan.',
+    error: res.locals.t('Halaman tidak ditemukan.', 'Page not found.'),
   });
 });
 

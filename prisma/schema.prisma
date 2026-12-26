@@ -72,7 +72,22 @@ model NameChangeVoucher {
 
 model SystemSetting {
   key   String @id // contoh: "ad_config"
-  value String // JSON string berisi { enabled, title, content, linkText, linkUrl }
+  value String @db.Text // JSON string berisi { enabled, title, content, linkText, linkUrl }
+}
+
+model ScriptFile {
+  id        String   @id // acak, jadi bagian link publik /raw/<id>
+  name      String
+  content   String   @db.MediumText
+  createdAt DateTime @default(now())
+}
+
+// Dipakai express-session (@quixo3/prisma-session-store)
+model Session {
+  id        String   @id
+  sid       String   @unique
+  data      String   @db.MediumText
+  expiresAt DateTime
 }
 
 model AdminUser {

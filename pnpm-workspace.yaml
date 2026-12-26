@@ -2,6 +2,4 @@ allowBuilds:
   '@prisma/client': true
   '@prisma/engines': true
   bcrypt: true
-  better-sqlite3: true
   prisma: true
-  sqlite3: true

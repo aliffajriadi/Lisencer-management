@@ -1,9 +1,9 @@
 <%
-  var title = 'Kelola Voucher';
+  var title = t("Kelola Voucher", "Manage vouchers");
   var currentPage = 'vouchers';
   function fmtDate(d) {
     if (!d) return '-';
-    return new Date(d).toLocaleDateString('id-ID', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return new Date(d).toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   }
   function pageUrl(p) {
     var params = new URLSearchParams();
@@ -20,66 +20,66 @@
 
   var body = `
     <div class="admin-page-header">
-      <div class="admin-page-title">Voucher Script</div>
+      <div class="admin-page-title">Voucher</div>
       <div class="flex gap-1">
-        <a href="/admin/vouchers/generate" class="btn btn-primary btn-sm">+ Generate Voucher SC</a>
-        <a href="/admin/vouchers/generate-name-change" class="btn btn-ghost btn-sm">Voucher Ganti Username</a>
+        <a href="/admin/vouchers/generate" class="btn btn-primary btn-sm">${ t("Buat voucher", "Create voucher") }</a>
+        <a href="/admin/vouchers/generate-name-change" class="btn btn-ghost btn-sm">${ t("Buat voucher ganti username", "Create username change voucher") }</a>
       </div>
     </div>
 
     <form method="GET" action="/admin/vouchers">
       <div class="filter-bar">
         <div class="form-group">
-          <label>Script</label>
-          <select name="script">
-            <option value="">Semua</option>
+          <label for="f-script">Script</label>
+          <select id="f-script" name="script">
+            <option value="">${ t("Semua", "All") }</option>
             ${ scriptTypes.map(st => `<option value="${ st.code }" ${ filters.script === st.code ? 'selected' : '' }>${ st.code }</option>`).join('') }
           </select>
         </div>
         <div class="form-group">
-          <label>Status</label>
-          <select name="status">
-            <option value="">Semua</option>
-            <option value="unused" ${ filters.status === 'unused' ? 'selected' : '' }>Belum Dipakai</option>
-            <option value="used" ${ filters.status === 'used' ? 'selected' : '' }>Sudah Dipakai</option>
-            <option value="voided" ${ filters.status === 'voided' ? 'selected' : '' }>Voided</option>
+          <label for="f-status">Status</label>
+          <select id="f-status" name="status">
+            <option value="">${ t("Semua", "All") }</option>
+            <option value="unused" ${ filters.status === 'unused' ? 'selected' : '' }>${ t("Belum Dipakai", "Unused") }</option>
+            <option value="used" ${ filters.status === 'used' ? 'selected' : '' }>${ t("Sudah Dipakai", "Used") }</option>
+            <option value="voided" ${ filters.status === 'voided' ? 'selected' : '' }>${ t("Dibatalkan", "Cancelled") }</option>
           </select>
         </div>
         <div class="form-group" style="flex:0">
           <label>&nbsp;</label>
-          <button type="submit" class="btn btn-ghost">Filter</button>
+          <button type="submit" class="btn btn-ghost">${ t("Tampilkan", "Show") }</button>
         </div>
       </div>
     </form>
 
-    <div class="text-muted text-xs mb-1">${ pagination.total } voucher &mdash; hal ${ pagination.page }/${ pagination.totalPages }</div>
+    <div class="text-muted text-xs mb-1">${ pagination.total } voucher &mdash; ${ t("hal", "page") } ${ pagination.page }/${ pagination.totalPages }</div>
 
     <div class="table-wrap mb-2">
       <table>
         <thead>
           <tr>
-            <th>Kode</th>
+            <th>${ t("Kode", "Code") }</th>
             <th>Script</th>
-            <th>Durasi</th>
+            <th>${ t("Durasi", "Duration") }</th>
             <th>Batch</th>
-            <th>Dipakai Oleh</th>
-            <th>Tgl Pakai</th>
+            <th>${ t("Dipakai Oleh", "Used by") }</th>
+            <th>${ t("Tgl Pakai", "Used on") }</th>
             <th>Status</th>
             <th></th>
           </tr>
         </thead>
         <tbody>
-          ${ vouchers.length === 0 ? '<tr><td colspan="8" style="text-align:center;padding:1.5rem" class="text-muted text-sm">Tidak ada data</td></tr>' :
+          ${ vouchers.length === 0 ? `<tr><td colspan="8" style="text-align:center;padding:1.5rem" class="text-muted text-sm">${ t("Belum ada voucher. Klik “Buat voucher” untuk mulai.", "No vouchers yet. Click “Create voucher” to start.") }</td></tr>` :
             vouchers.map(v => {
               const st = vStatus(v);
-              const label = st === 'unused' ? 'Belum Dipakai' : st === 'used' ? 'Dipakai' : 'Voided';
+              const label = st === 'unused' ? t("Belum Dipakai", "Unused") : st === 'used' ? t("Dipakai", "Used") : t("Dibatalkan", "Cancelled");
               return `
                 <tr>
                   <td class="td-mono" style="color:var(--c-accent)">${ v.code }</td>
                   <td class="td-mono">${ v.scriptType.code }</td>
-                  <td class="td-mono">${ v.durationDays }d</td>
+                  <td class="td-mono">${ v.durationDays } ${ t("hari", "days") }</td>
                   <td class="text-xs text-muted">${ v.batchLabel || '—' }</td>
-                  <td class="td-mono">${ v.usedByUsername || '—' }</td>
+                  <td class="td-mono">${ esc(v.usedByUsername || '—') }</td>
                   <td class="td-mono text-xs">${ v.usedAt ? fmtDate(v.usedAt) : '—' }</td>
                   <td><span class="badge badge-${ st }">${ label }</span></td>
                   <td>
@@ -89,7 +89,7 @@
                         data-id="${ v.id }"
                         data-code="${ v.code }"
                         onclick="voidVoucher(${ v.id }, '${ v.code }', this)"
-                      >Void</button>
+                      >${ t("Batalkan", "Cancel") }</button>
                     ` : '' }
                   </td>
                 </tr>
@@ -102,32 +102,32 @@
 
     ${ pagination.totalPages > 1 ? `
     <div class="pagination">
-      ${ pagination.page > 1 ? `<a href="${ pageUrl(pagination.page - 1) }">← Prev</a>` : '' }
+      ${ pagination.page > 1 ? `<a href="${ pageUrl(pagination.page - 1) }">${ t("Sebelumnya", "Previous") }</a>` : '' }
       <span>${ pagination.page } / ${ pagination.totalPages }</span>
-      ${ pagination.page < pagination.totalPages ? `<a href="${ pageUrl(pagination.page + 1) }">Next →</a>` : '' }
+      ${ pagination.page < pagination.totalPages ? `<a href="${ pageUrl(pagination.page + 1) }">${ t("Berikutnya", "Next") }</a>` : '' }
     </div>
     ` : '' }
 
     <script>
       async function voidVoucher(id, code, btn) {
-        if (!confirm('Void voucher ' + code + '? Tindakan ini tidak bisa dibatalkan.')) return;
+        if (!confirm('${ t("Batalkan voucher", "Cancel voucher") } ' + code + '? ${ t("Kode ini tidak akan bisa dipakai lagi.", "This code will no longer work.") }')) return;
         btn.disabled = true;
         btn.textContent = '...';
         try {
           const resp = await fetch('/admin/vouchers/' + id + '/void', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
           const data = await resp.json();
           if (data.success) {
-            btn.closest('tr').querySelectorAll('td')[6].innerHTML = '<span class="badge badge-voided">Voided</span>';
+            btn.closest('tr').querySelectorAll('td')[6].innerHTML = '<span class="badge badge-voided">${ t("Dibatalkan", "Cancelled") }</span>';
             btn.remove();
           } else {
-            alert(data.error || 'Gagal void voucher.');
+            alert(data.error || t("Gagal membatalkan voucher.", "Could not cancel the voucher."));
             btn.disabled = false;
-            btn.textContent = 'Void';
+            btn.textContent = '${ t("Batalkan", "Cancel") }';
           }
         } catch(e) {
-          alert('Terjadi kesalahan.');
+          alert('${ t("Terjadi kesalahan.", "Something went wrong.") }');
           btn.disabled = false;
-          btn.textContent = 'Void';
+          btn.textContent = '${ t("Batalkan", "Cancel") }';
         }
       }
     </script>

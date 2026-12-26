@@ -1,12 +1,13 @@
 <%
-  var title = 'Cek Status Lisensi — Lucifer License';
+  var title = t("Cek lisensi | Lucifer License", "Lucifer License check");
   var currentPage = 'check';
   var body = `
-    <h1 class="page-title">Cek Status Lisensi</h1>
-    <p class="page-subtitle">Masukkan username Lucifer kamu untuk melihat status lisensi yang aktif.</p>
+    <h1 class="page-title">${ t("Cek lisensi", "Check license") }</h1>
+    <p class="page-subtitle">${ t("Masukkan username Lucifer kamu untuk melihat sisa masa aktif.", "Enter your Lucifer username to see how much time is left.") }</p>
 
     <div class="form-block">
       <form method="POST" action="/check">
+        <label for="username">Username Lucifer</label>
         <div class="form-group flex gap-1 items-center">
           <input
             type="text"
@@ -14,21 +15,21 @@
             id="username"
             class="mono-input grow"
             placeholder="username_lucifer"
-            value="${ username ? username.replace(/"/g, '&quot;') : '' }"
+            value="${ esc(username) }"
             autocomplete="off"
             spellcheck="false"
           >
-          <button type="submit" class="btn btn-primary">Cek</button>
+          <button type="submit" class="btn btn-primary">${ t("Cek", "Check") }</button>
         </div>
       </form>
     </div>
 
-    ${ error ? `<div class="alert alert-error">${ error }</div>` : '' }
+    ${ error ? `<div class="alert alert-error">${ esc(error) }</div>` : '' }
 
     ${ query !== null ? `
     <div class="result-block">
       <div class="result-username">
-        ${ username } <span>— hasil pencarian</span>
+        <span>${ t("Hasil untuk", "Results for") }</span> ${ esc(username) }
       </div>
 
       ${ licenses && licenses.length > 0 ? `
@@ -37,22 +38,22 @@
           <thead>
             <tr>
               <th>Script</th>
-              <th>Expired</th>
-              <th>Sisa Hari</th>
+              <th>${ t("Berlaku sampai", "Valid until") }</th>
+              <th>${ t("Sisa", "Left") }</th>
               <th>Status</th>
             </tr>
           </thead>
           <tbody>
             ${ licenses.map(lic => {
               const st = lic.revoked ? 'revoked' : (new Date(lic.expiresAt) <= new Date() ? 'expired' : 'active');
-              const label = st === 'active' ? 'Aktif' : st === 'expired' ? 'Expired' : 'Revoked';
+              const label = st === 'active' ? t("Aktif", "Active") : st === 'expired' ? t("Habis", "Expired") : t("Dibekukan", "Suspended");
               const days = st === 'active' ? Math.ceil((new Date(lic.expiresAt) - new Date()) / 86400000) : 0;
-              const dateStr = new Date(lic.expiresAt).toLocaleDateString('id-ID', { year: 'numeric', month: 'short', day: 'numeric' });
+              const dateStr = new Date(lic.expiresAt).toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' });
               return `
                 <tr>
-                  <td><span class="text-mono">${ lic.scriptType.code }</span> <span class="text-muted text-xs">— ${ lic.scriptType.name }</span></td>
+                  <td><span class="text-mono">${ lic.scriptType.code }</span> <span class="text-muted text-xs">${ lic.scriptType.name }</span></td>
                   <td class="td-mono">${ dateStr }</td>
-                  <td class="td-mono">${ st === 'active' ? days + ' hari' : '—' }</td>
+                  <td class="td-mono">${ st === 'active' ? days + t(' hari', ' days') : '—' }</td>
                   <td><span class="badge badge-${ st }">${ label }</span></td>
                 </tr>
               `;
@@ -60,19 +61,18 @@
           </tbody>
         </table>
       </div>
-      ` : `<p class="no-license">Tidak ada lisensi terdaftar untuk username <strong>${ username }</strong>.<br>Gunakan <a href="/redeem">halaman redeem</a> jika kamu punya kode voucher.</p>` }
+      ` : `<p class="no-license">${ t("Tidak ada lisensi terdaftar untuk username", "No license found for username") } <strong>${ esc(username) }</strong>.<br>${ t("Periksa ejaannya, atau buka", "Check the spelling, or open") } <a href="/redeem">${ t("Pakai voucher", "Use voucher") }</a> ${ t("kalau kamu punya kode.", "if you have a code.") }</p>` }
     </div>
     ` : '' }
 
-    <div class="tips-block" style="margin-top: 2rem; padding: 1rem; border-radius: 8px; background: rgba(255, 255, 255, 0.05);">
-      <h3 style="margin-bottom: 0.75rem; font-size: 1.1rem; font-weight: 600;">💡 Panduan / Tips Penggunaan:</h3>
-      <ol style="padding-left: 1.25rem; line-height: 1.6; margin: 0;">
-        <li>Beli lisensi terlebih dahulu.</li>
-        <li>Kamu akan mendapatkan script yang diberikan setelah pembelian.</li>
-        <li>Redeem voucher sesuai lisensi dan username Lucifer kamu di menu <a href="/redeem" style="text-decoration: underline;">/redeem</a>.</li>
-        <li>Jika sudah, jalankan (run) script Lucifer secara langsung dan siap dipakai!</li>
-      </ol>
-    </div>
+    <h2 class="section-title" style="margin-top:2.5rem">${ t("Baru beli script?", "Just bought a script?") }</h2>
+    <ol class="steps">
+      <li>${ t("Minta kode voucher dari admin setelah membayar.", "Ask the admin for a voucher code after paying.") }</li>
+      <li>${ t("Buka", "Open") } <a href="/redeem">${ t("Pakai voucher", "Use voucher") }</a>, ${ t("isi kodenya, lalu username Lucifer kamu.", "enter the code, then your Lucifer username.") }</li>
+      <li>${ t("Simpan PIN yang muncul. PIN hanya ditampilkan sekali.", "Save the PIN that appears. It is shown only once.") }</li>
+      <li>${ t("Jalankan script di Lucifer.", "Run the script in Lucifer.") }</li>
+    </ol>
+    <a href="/panduan">${ t("Mau melakukan hal lain? Buka panduan", "Need to do something else? Open the guide") }</a>
   `;
 %>
 <%- include('../layouts/main', { title, currentPage, body }) %>

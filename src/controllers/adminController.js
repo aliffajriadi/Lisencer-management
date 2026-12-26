@@ -26,18 +26,18 @@ async function loginGet(req, res) {
 async function loginPost(req, res) {
   const { username, password } = req.body;
   if (!username || !password) {
-    return res.render('admin/login', { error: 'Username dan password harus diisi.' });
+    return res.render('admin/login', { error: res.locals.t("Username dan password harus diisi.", "Enter your username and password.") });
   }
 
   try {
     const admin = await prisma.adminUser.findUnique({ where: { username: username.trim() } });
     if (!admin) {
-      return res.render('admin/login', { error: 'Username atau password salah.' });
+      return res.render('admin/login', { error: res.locals.t("Username atau password salah.", "Wrong username or password.") });
     }
 
     const match = await bcrypt.compare(password, admin.passwordHash);
     if (!match) {
-      return res.render('admin/login', { error: 'Username atau password salah.' });
+      return res.render('admin/login', { error: res.locals.t("Username atau password salah.", "Wrong username or password.") });
     }
 
     req.session.adminId = admin.id;
@@ -48,7 +48,7 @@ async function loginPost(req, res) {
     res.redirect(returnTo);
   } catch (err) {
     logger.error('login error', { error: err.message });
-    res.render('admin/login', { error: 'Terjadi kesalahan server.' });
+    res.render('admin/login', { error: res.locals.t("Terjadi kesalahan server.", "Something went wrong on the server.") });
   }
 }
 
@@ -151,7 +151,7 @@ async function licenseEditGet(req, res) {
       where: { id: parseInt(req.params.id, 10) },
       include: { scriptType: true },
     });
-    if (!license) return res.status(404).send('Lisensi tidak ditemukan.');
+    if (!license) return res.status(404).send(res.locals.t("Lisensi tidak ditemukan.", "License not found."));
     res.render('admin/licenses/edit', { admin: req.session.adminUsername, license, error: null, success: null });
   } catch (err) {
     res.status(500).send('Server error');
@@ -164,35 +164,35 @@ async function licenseEditPost(req, res) {
 
   try {
     const license = await prisma.license.findUnique({ where: { id }, include: { scriptType: true } });
-    if (!license) return res.status(404).send('Lisensi tidak ditemukan.');
+    if (!license) return res.status(404).send(res.locals.t("Lisensi tidak ditemukan.", "License not found."));
 
     if (action === 'revoke') {
       await prisma.license.update({ where: { id }, data: { revoked: true } });
       auditLog(req.session.adminUsername, 'revoke_license', { licenseId: id, username: license.username });
       cache.invalidate(license.username, license.scriptType.code);
-      return res.render('admin/licenses/edit', { admin: req.session.adminUsername, license: { ...license, revoked: true }, error: null, success: 'Lisensi berhasil di-revoke.' });
+      return res.render('admin/licenses/edit', { admin: req.session.adminUsername, license: { ...license, revoked: true }, error: null, success: res.locals.t("Lisensi berhasil dibekukan.", "License suspended.") });
     }
 
     if (action === 'unrevoke') {
       await prisma.license.update({ where: { id }, data: { revoked: false } });
       auditLog(req.session.adminUsername, 'unrevoke_license', { licenseId: id, username: license.username });
       cache.invalidate(license.username, license.scriptType.code);
-      return res.render('admin/licenses/edit', { admin: req.session.adminUsername, license: { ...license, revoked: false }, error: null, success: 'Lisensi berhasil diaktifkan kembali.' });
+      return res.render('admin/licenses/edit', { admin: req.session.adminUsername, license: { ...license, revoked: false }, error: null, success: res.locals.t("Lisensi berhasil diaktifkan kembali.", "License reactivated.") });
     }
 
     if (action === 'update_expires') {
       if (!expiresAt) {
-        return res.render('admin/licenses/edit', { admin: req.session.adminUsername, license, error: 'Tanggal expired tidak boleh kosong.', success: null });
+        return res.render('admin/licenses/edit', { admin: req.session.adminUsername, license, error: res.locals.t("Tanggal berakhir tidak boleh kosong.", "The end date cannot be empty."), success: null });
       }
       const newDate = new Date(expiresAt);
       if (isNaN(newDate.getTime())) {
-        return res.render('admin/licenses/edit', { admin: req.session.adminUsername, license, error: 'Format tanggal tidak valid.', success: null });
+        return res.render('admin/licenses/edit', { admin: req.session.adminUsername, license, error: res.locals.t("Format tanggal tidak valid.", "Invalid date format."), success: null });
       }
       await prisma.license.update({ where: { id }, data: { expiresAt: newDate } });
       auditLog(req.session.adminUsername, 'edit_license_expires', { licenseId: id, username: license.username, newExpiresAt: newDate });
       cache.invalidate(license.username, license.scriptType.code);
       const updated = await prisma.license.findUnique({ where: { id }, include: { scriptType: true } });
-      return res.render('admin/licenses/edit', { admin: req.session.adminUsername, license: updated, error: null, success: 'Tanggal expired berhasil diperbarui.' });
+      return res.render('admin/licenses/edit', { admin: req.session.adminUsername, license: updated, error: null, success: res.locals.t("Tanggal berakhir berhasil diperbarui.", "End date updated.") });
     }
 
     res.redirect('/admin/licenses');
@@ -262,12 +262,12 @@ async function vouchersGeneratePost(req, res) {
     const qty = Math.min(Math.max(1, parseInt(quantity || '1', 10)), 500);
 
     if (!stId || !days || days < 1) {
-      return res.render('admin/vouchers/generate', { admin: req.session.adminUsername, scriptTypes, result: null, error: 'Pilih jenis script dan durasi yang valid.' });
+      return res.render('admin/vouchers/generate', { admin: req.session.adminUsername, scriptTypes, result: null, error: res.locals.t("Pilih jenis script dan durasi yang valid.", "Choose a script type and a valid duration.") });
     }
 
     const scriptType = await prisma.scriptType.findUnique({ where: { id: stId } });
     if (!scriptType) {
-      return res.render('admin/vouchers/generate', { admin: req.session.adminUsername, scriptTypes, result: null, error: 'Jenis script tidak ditemukan.' });
+      return res.render('admin/vouchers/generate', { admin: req.session.adminUsername, scriptTypes, result: null, error: res.locals.t("Jenis script tidak ditemukan.", "Script type not found.") });
     }
 
     const codes = [];
@@ -318,7 +318,7 @@ async function vouchersGeneratePost(req, res) {
   } catch (err) {
     logger.error('generate voucher error', { error: err.message });
     const scriptTypes = await prisma.scriptType.findMany({ where: { active: true } });
-    res.render('admin/vouchers/generate', { admin: req.session.adminUsername, scriptTypes, result: null, error: 'Terjadi kesalahan. Cek apakah kode custom sudah ada.' });
+    res.render('admin/vouchers/generate', { admin: req.session.adminUsername, scriptTypes, result: null, error: res.locals.t("Terjadi kesalahan. Cek apakah kode custom sudah ada.", "Something went wrong. Check whether the custom code already exists.") });
   }
 }
 
@@ -326,8 +326,8 @@ async function voucherVoid(req, res) {
   try {
     const id = parseInt(req.params.id, 10);
     const voucher = await prisma.voucherCode.findUnique({ where: { id } });
-    if (!voucher) return res.status(404).json({ error: 'Voucher tidak ditemukan.' });
-    if (voucher.usedAt) return res.status(400).json({ error: 'Voucher sudah dipakai, tidak bisa di-void.' });
+    if (!voucher) return res.status(404).json({ error: res.locals.t("Voucher tidak ditemukan.", "Voucher not found.") });
+    if (voucher.usedAt) return res.status(400).json({ error: res.locals.t("Voucher sudah dipakai, tidak bisa di-void.", "This voucher was already used and cannot be cancelled.") });
 
     await prisma.voucherCode.update({ where: { id }, data: { voided: true } });
     auditLog(req.session.adminUsername, 'void_voucher', { voucherId: id, code: voucher.code });
@@ -367,14 +367,14 @@ async function scriptTypesCreate(req, res) {
   try {
     if (!code || !name) {
       const scriptTypes = await prisma.scriptType.findMany({ include: { _count: { select: { licenses: true, vouchers: true } } } });
-      return res.render('admin/script-types/index', { admin: req.session.adminUsername, scriptTypes, error: 'Kode dan nama harus diisi.', success: null });
+      return res.render('admin/script-types/index', { admin: req.session.adminUsername, scriptTypes, error: res.locals.t("Kode dan nama harus diisi.", "Enter both a code and a name."), success: null });
     }
     await prisma.scriptType.create({ data: { code: code.trim().toUpperCase(), name: name.trim() } });
     auditLog(req.session.adminUsername, 'create_script_type', { code, name });
     res.redirect('/admin/script-types?success=1');
   } catch (err) {
     const scriptTypes = await prisma.scriptType.findMany({ include: { _count: { select: { licenses: true, vouchers: true } } } });
-    res.render('admin/script-types/index', { admin: req.session.adminUsername, scriptTypes, error: 'Kode sudah ada atau terjadi kesalahan.', success: null });
+    res.render('admin/script-types/index', { admin: req.session.adminUsername, scriptTypes, error: res.locals.t("Kode sudah ada atau terjadi kesalahan.", "That code already exists, or something went wrong."), success: null });
   }
 }
 
@@ -436,23 +436,23 @@ async function adminChangeUsername(req, res) {
   if (!newUsername || newUsername.trim().length < 2) {
     // Re-render edit page with error
     const license = await prisma.license.findUnique({ where: { id }, include: { scriptType: true } });
-    return res.render('admin/licenses/edit', { admin: req.session.adminUsername, license, error: 'Username baru tidak valid.', success: null });
+    return res.render('admin/licenses/edit', { admin: req.session.adminUsername, license, error: res.locals.t("Username baru tidak valid.", "The new username is not valid."), success: null });
   }
 
   try {
     const license = await prisma.license.findUnique({ where: { id }, include: { scriptType: true } });
-    if (!license) return res.status(404).send('Lisensi tidak ditemukan.');
+    if (!license) return res.status(404).send(res.locals.t("Lisensi tidak ditemukan.", "License not found."));
 
     const newUsernameNorm = newUsername.trim().toLowerCase();
     if (license.username === newUsernameNorm) {
-      return res.render('admin/licenses/edit', { admin: req.session.adminUsername, license, error: 'Username baru sama dengan yang lama.', success: null });
+      return res.render('admin/licenses/edit', { admin: req.session.adminUsername, license, error: res.locals.t("Username baru sama dengan yang lama.", "The new username is the same as the old one."), success: null });
     }
 
     const conflict = await prisma.license.findUnique({
       where: { username_scriptTypeId: { username: newUsernameNorm, scriptTypeId: license.scriptTypeId } },
     });
     if (conflict) {
-      return res.render('admin/licenses/edit', { admin: req.session.adminUsername, license, error: `Username "${newUsernameNorm}" sudah punya lisensi untuk script ${license.scriptType.code}.`, success: null });
+      return res.render('admin/licenses/edit', { admin: req.session.adminUsername, license, error: res.locals.t(`Username "${newUsernameNorm}" sudah punya lisensi untuk script ${license.scriptType.code}.`, `Username "${newUsernameNorm}" already has a license for script ${license.scriptType.code}.`), success: null });
     }
 
     const oldUsername = license.username;
@@ -474,7 +474,7 @@ async function adminChangeUsername(req, res) {
     auditLog(req.session.adminUsername, 'admin_change_username', { licenseId: id, oldUsername, newUsername: newUsernameNorm });
 
     const updated = await prisma.license.findUnique({ where: { id }, include: { scriptType: true } });
-    return res.render('admin/licenses/edit', { admin: req.session.adminUsername, license: updated, error: null, success: `Username berhasil diubah dari "${oldUsername}" ke "${newUsernameNorm}".` });
+    return res.render('admin/licenses/edit', { admin: req.session.adminUsername, license: updated, error: null, success: res.locals.t(`Username berhasil diubah dari "${oldUsername}" ke "${newUsernameNorm}".`, `Username changed from "${oldUsername}" to "${newUsernameNorm}".`) });
   } catch (err) {
     logger.error('admin change username error', { error: err.message });
     res.status(500).send('Server error');
@@ -521,7 +521,7 @@ async function vouchersGenerateNameChangePost(req, res) {
     });
   } catch (err) {
     logger.error('generate name change voucher error', { error: err.message });
-    res.render('admin/vouchers/name-change-generate', { admin: req.session.adminUsername, result: null, error: 'Terjadi kesalahan server.' });
+    res.render('admin/vouchers/name-change-generate', { admin: req.session.adminUsername, result: null, error: res.locals.t("Terjadi kesalahan server.", "Something went wrong on the server.") });
   }
 }
 
@@ -555,10 +555,61 @@ async function adConfigPost(req, res) {
     });
 
     auditLog(req.session.adminUsername, 'update_ad_config', configObj);
-    res.render('admin/ad-config', { admin: req.session.adminUsername, config: configObj, error: null, success: 'Pengaturan iklan berhasil diperbarui.' });
+    res.render('admin/ad-config', { admin: req.session.adminUsername, config: configObj, error: null, success: res.locals.t("Pengaturan iklan berhasil diperbarui.", "Pop-up settings saved.") });
   } catch (err) {
     logger.error('update ad config error', { error: err.message });
-    res.render('admin/ad-config', { admin: req.session.adminUsername, config: configObj, error: 'Gagal memperbarui pengaturan.', success: null });
+    res.render('admin/ad-config', { admin: req.session.adminUsername, config: configObj, error: res.locals.t("Gagal memperbarui pengaturan.", "Could not save the settings."), success: null });
+  }
+}
+
+// ─── FILES ───────────────────────────────────────────────────────────────────
+
+async function filesList(req, res) {
+  try {
+    const files = await prisma.scriptFile.findMany({
+      select: { id: true, name: true, createdAt: true },
+      orderBy: { createdAt: 'desc' },
+    });
+    res.render('admin/files', { admin: req.session.adminUsername, files });
+  } catch (err) {
+    logger.error('list files error', { error: err.message });
+    res.status(500).send('Server error');
+  }
+}
+
+async function fileUpload(req, res) {
+  // Nama ditampilkan mentah di view, jadi hanya karakter aman yang disimpan
+  const name = String(req.query.name || '').replace(/[^\w.\- ]/g, '_').slice(-100) || 'script.txt';
+  const content = req.body;
+  if (typeof content !== 'string' || !content) return res.status(400).json({ error: res.locals.t("File kosong.", "The file is empty.") });
+  if (/[\0\uFFFD]/.test(content)) return res.status(400).json({ error: res.locals.t("File harus berupa teks/kode UTF-8.", "The file must be UTF-8 text or code.") });
+
+  // Alamat custom jadi bagian URL dan HTML, jadi karakternya dibatasi
+  const slug = String(req.query.slug || '').trim();
+  if (slug && !/^[a-z0-9][a-z0-9._-]{2,59}$/i.test(slug)) {
+    return res.status(400).json({ error: res.locals.t('Alamat link harus 3-60 karakter: huruf, angka, titik, - atau _, diawali huruf atau angka.', 'The link address must be 3-60 characters: letters, numbers, dot, - or _, starting with a letter or number.') });
+  }
+
+  try {
+    const { id } = await prisma.scriptFile.create({ data: { id: slug || nanoid(20), name, content } });
+    auditLog(req.session.adminUsername, 'upload_file', { id, name });
+    res.status(201).json({ id });
+  } catch (err) {
+    if (err.code === 'P2002') return res.status(409).json({ error: res.locals.t('Alamat link itu sudah dipakai. Pilih yang lain atau hapus file lamanya.', 'That link address is taken. Choose another or delete the old file.') });
+    logger.error('upload file error', { error: err.message });
+    res.status(500).json({ error: res.locals.t("Gagal menyimpan file.", "Could not save the file.") });
+  }
+}
+
+async function fileDelete(req, res) {
+  const { id } = req.params;
+  try {
+    await prisma.scriptFile.deleteMany({ where: { id } });
+    auditLog(req.session.adminUsername, 'delete_file', { id });
+    res.redirect('/admin/files');
+  } catch (err) {
+    logger.error('delete file error', { error: err.message });
+    res.status(500).send('Server error');
   }
 }
 
@@ -572,4 +623,5 @@ module.exports = {
   vouchersGenerateNameChangeGet, vouchersGenerateNameChangePost,
   adConfigGet, adConfigPost,
   scriptTypesList, scriptTypesCreate, scriptTypesUpdate,
+  filesList, fileUpload, fileDelete,
 };

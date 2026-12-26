@@ -2,7 +2,7 @@
 
 const { customAlphabet } = require('nanoid');
 const prisma = require('../lib/prisma');
-const { redeemLog } = require('../lib/logger');
+const { logger, redeemLog } = require('../lib/logger');
 const cache = require('../lib/verifyCache');
 
 // PIN alphabet — no 0/O/I/1
@@ -32,7 +32,7 @@ async function checkPost(req, res) {
   if (!username) {
     return res.render('public/check', {
       query: username, licenses: null, username,
-      error: 'Masukkan username Lucifer kamu.',
+      error: res.locals.t("Masukkan username Lucifer kamu.", "Enter your Lucifer username."),
     });
   }
 
@@ -44,7 +44,7 @@ async function checkPost(req, res) {
     });
     res.render('public/check', { query: username, licenses, username, error: null });
   } catch (err) {
-    res.render('public/check', { query: username, licenses: null, username, error: 'Terjadi kesalahan server.' });
+    res.render('public/check', { query: username, licenses: null, username, error: res.locals.t("Terjadi kesalahan server.", "Something went wrong on the server.") });
   }
 }
 
@@ -54,48 +54,50 @@ async function redeemGet(req, res) {
   res.render('public/redeem', { success: null, error: null, username: '', code: '' });
 }
 
+// Cek voucher bisa dipakai atau tidak; dipakai di kedua langkah redeem
+async function findUsableVoucher(code, t) {
+  const voucher = await prisma.voucherCode.findUnique({ where: { code }, include: { scriptType: true } });
+  if (!voucher) return { reason: 'voucher_not_found', error: t('Kode voucher tidak ditemukan.', 'Voucher code not found.') };
+  if (voucher.usedAt || voucher.usedByUsername) return { reason: 'voucher_already_used', error: t('Kode voucher ini sudah pernah dipakai.', 'This voucher code has already been used.') };
+  if (voucher.voided) return { reason: 'voucher_voided', error: t('Kode voucher ini sudah dibatalkan oleh admin.', 'This voucher code was cancelled by the admin.') };
+  if (!voucher.scriptType.active) return { reason: 'script_type_inactive', error: t('Jenis script pada voucher ini sudah tidak aktif.', 'The script type on this voucher is no longer active.') };
+  return { voucher };
+}
+
+// Langkah 1: hanya kode. Kalau valid, view membuka modal isi username
+async function redeemCheckPost(req, res) {
+  const code = (req.body.code || '').trim().toUpperCase();
+  const render = (data) => res.render('public/redeem', { success: null, error: null, username: '', code, ...data });
+  if (!code) return render({ error: res.locals.t('Masukkan kode voucher.', 'Enter a voucher code.') });
+
+  try {
+    const { voucher, reason, error } = await findUsableVoucher(code, res.locals.t);
+    if (error) {
+      redeemLog('', code, false, reason);
+      return render({ error });
+    }
+    render({ voucher });
+  } catch (err) {
+    logger.error('redeem check error', { error: err.message });
+    render({ error: res.locals.t('Terjadi kesalahan server. Coba lagi dalam beberapa saat.', 'Something went wrong on the server. Try again in a moment.') });
+  }
+}
+
 async function redeemPost(req, res) {
   const username = (req.body.username || '').trim();
   const code = (req.body.code || '').trim().toUpperCase();
 
-  if (!username || !code) {
-    return res.render('public/redeem', {
-      success: null, error: 'Username dan kode voucher harus diisi.', username, code,
-    });
-  }
-
   try {
     // 1. Cari voucher
-    const voucher = await prisma.voucherCode.findUnique({
-      where: { code },
-      include: { scriptType: true },
-    });
-
-    if (!voucher) {
-      redeemLog(username, code, false, 'voucher_not_found');
-      return res.render('public/redeem', {
-        success: null, error: 'Kode voucher tidak ditemukan.', username, code,
-      });
+    const { voucher, reason, error } = await findUsableVoucher(code, res.locals.t);
+    if (error) {
+      redeemLog(username, code, false, reason);
+      return res.render('public/redeem', { success: null, error, username, code });
     }
 
-    if (voucher.usedAt || voucher.usedByUsername) {
-      redeemLog(username, code, false, 'voucher_already_used');
+    if (!username) {
       return res.render('public/redeem', {
-        success: null, error: 'Kode voucher ini sudah pernah dipakai.', username, code,
-      });
-    }
-
-    if (voucher.voided) {
-      redeemLog(username, code, false, 'voucher_voided');
-      return res.render('public/redeem', {
-        success: null, error: 'Kode voucher ini sudah dibatalkan oleh admin.', username, code,
-      });
-    }
-
-    if (!voucher.scriptType.active) {
-      redeemLog(username, code, false, 'script_type_inactive');
-      return res.render('public/redeem', {
-        success: null, error: 'Jenis script pada voucher ini sudah tidak aktif.', username, code,
+        success: null, error: res.locals.t('Masukkan username Lucifer kamu.', 'Enter your Lucifer username.'), username, code, voucher,
       });
     }
 
@@ -115,8 +117,8 @@ async function redeemPost(req, res) {
       redeemLog(username, code, false, 'license_revoked');
       return res.render('public/redeem', {
         success: null,
-        error: 'Lisensi kamu untuk script ini sedang dibekukan (revoked). Hubungi admin untuk mengaktifkan kembali sebelum redeem.',
-        username, code,
+        error: res.locals.t("Lisensi kamu untuk script ini sedang dibekukan. Hubungi admin untuk mengaktifkan kembali sebelum memakai voucher.", "Your license for this script is suspended. Ask the admin to reactivate it before using a voucher."),
+        username, code, voucher,
       });
     }
 
@@ -178,10 +180,25 @@ async function redeemPost(req, res) {
     redeemLog(username, code, false, 'server_error');
     return res.render('public/redeem', {
       success: null,
-      error: 'Terjadi kesalahan server. Coba lagi dalam beberapa saat.',
+      error: res.locals.t("Terjadi kesalahan server. Coba lagi dalam beberapa saat.", "Something went wrong on the server. Try again in a moment."),
       username, code,
     });
   }
 }
 
-module.exports = { checkGet, checkPost, redeemGet, redeemPost };
+// ─── /raw/:id ────────────────────────────────────────────────────────────────
+
+async function rawFile(req, res) {
+  // text/plain + nosniff: isi file tidak pernah dijalankan browser sebagai HTML
+  res.type('text/plain').set({ 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-cache' });
+  try {
+    const file = await prisma.scriptFile.findUnique({ where: { id: req.params.id } });
+    if (!file) return res.status(404).send('File not found');
+    res.send(file.content);
+  } catch (err) {
+    logger.error('raw file error', { error: err.message });
+    res.status(500).send('Server error');
+  }
+}
+
+module.exports = { checkGet, checkPost, redeemGet, redeemCheckPost, redeemPost, rawFile };

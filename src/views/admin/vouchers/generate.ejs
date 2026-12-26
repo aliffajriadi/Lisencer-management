@@ -1,55 +1,57 @@
 <%
-  var title = 'Generate Voucher';
+  var title = t("Buat Voucher", "Create voucher");
   var currentPage = 'vouchers';
   var body = `
     <div class="admin-page-header">
-      <div class="admin-page-title">Generate Voucher</div>
-      <a href="/admin/vouchers" class="btn btn-ghost btn-sm">← Kembali</a>
+      <div class="admin-page-title">${ t("Buat voucher", "Create voucher") }</div>
+      <a href="/admin/vouchers" class="btn btn-ghost btn-sm">${ t("Kembali", "Back") }</a>
     </div>
 
-    ${ error ? `<div class="alert alert-error">${ error }</div>` : '' }
+    ${ error ? `<div class="alert alert-error">${ esc(error) }</div>` : '' }
+
+    <p class="text-muted mb-2">${ t("Voucher adalah kode yang kamu kirim ke pembeli. Pembeli memasukkannya di halaman /redeem untuk mengaktifkan lisensi.", "A voucher is a code you send to a buyer. They enter it on the /redeem page to activate a license.") }</p>
 
     <form method="POST" action="/admin/vouchers/generate">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;max-width:600px;" class="mb-3">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;max-width:600px;" class="mb-3 form-grid">
         <div class="form-group">
-          <label for="gen-script">Jenis Script</label>
+          <label for="gen-script">${ t("Jenis script", "Script type") }</label>
           <select name="scriptTypeId" id="gen-script" required>
-            <option value="">— Pilih —</option>
+            <option value="">— ${ t("Pilih", "Choose") } —</option>
             ${ scriptTypes.map(st => `<option value="${ st.id }">${ st.code } — ${ st.name }</option>`).join('') }
           </select>
         </div>
         <div class="form-group">
-          <label for="gen-days">Durasi (Hari)</label>
+          <label for="gen-days">${ t("Masa aktif (hari)", "Validity (days)") }</label>
           <input type="number" name="durationDays" id="gen-days" min="1" max="3650" placeholder="7" required>
         </div>
         <div class="form-group">
-          <label for="gen-qty">Jumlah Voucher</label>
+          <label for="gen-qty">${ t("Jumlah voucher", "Number of vouchers") }</label>
           <input type="number" name="quantity" id="gen-qty" min="1" max="500" value="1" placeholder="1">
         </div>
         <div class="form-group">
-          <label for="gen-batch">Label Batch (opsional)</label>
+          <label for="gen-batch">${ t("Catatan (opsional)", "Note (optional)") }</label>
           <input type="text" name="batchLabel" id="gen-batch" placeholder="Restock Sep 2026">
         </div>
         <div class="form-group" style="grid-column:1/-1">
-          <label for="gen-custom">Kode Custom (hanya untuk single voucher)</label>
-          <input type="text" name="customCode" id="gen-custom" class="mono-input" placeholder="Kosongkan untuk generate otomatis" style="text-transform:uppercase">
-          <div class="text-xs text-muted mt-1">Hanya berlaku jika Jumlah = 1. Format bebas, harus unik.</div>
+          <label for="gen-custom">${ t("Kode buatan sendiri (opsional)", "Custom code (optional)") }</label>
+          <input type="text" name="customCode" id="gen-custom" class="mono-input" placeholder="${ t("Kosongkan supaya dibuat otomatis", "Leave empty to generate automatically") }" style="text-transform:uppercase">
+          <div class="text-xs text-muted mt-1">${ t("Hanya bisa kalau jumlah voucher 1, dan kodenya belum pernah dipakai.", "Only when creating 1 voucher, and the code must not have been used before.") }</div>
         </div>
       </div>
-      <button type="submit" class="btn btn-primary">Generate</button>
+      <button type="submit" class="btn btn-primary">${ t("Buat voucher", "Create voucher") }</button>
     </form>
 
     ${ result ? `
     <div class="mt-2">
       <div class="alert alert-success">
-        Berhasil generate <strong>${ result.codes.length }</strong> voucher untuk <strong>${ result.scriptType }</strong> (${ result.days } hari).
+        ${ t("Berhasil membuat", "Created") } <strong>${ result.codes.length }</strong> ${ t("voucher untuk", "voucher(s) for") } <strong>${ result.scriptType }</strong> (${ result.days } ${ t("hari", "days") }). ${ t("Salin kode di bawah lalu kirim ke pembeli.", "Copy the codes below and send them to your buyer.") }
       </div>
 
-      <div class="section-title">Daftar Kode Voucher</div>
+      <div class="section-title">${ t("Daftar Kode Voucher", "Voucher codes") }</div>
       <div class="voucher-code-list mb-2">${ result.codes.join('\n') }</div>
 
       <div class="flex gap-2">
-        <button onclick="copyAll()" class="btn btn-ghost btn-sm">Copy Semua</button>
+        <button onclick="copyAll()" class="btn btn-ghost btn-sm">${ t("Salin semua", "Copy all") }</button>
         <a href="/admin/vouchers/export?file=${ result.txtFile.split('/').pop() }" class="btn btn-ghost btn-sm">Download .txt</a>
         <a href="/admin/vouchers/export?file=${ result.csvFile.split('/').pop() }" class="btn btn-ghost btn-sm">Download .csv</a>
       </div>
@@ -57,7 +59,7 @@
       <script>
         function copyAll() {
           const text = document.querySelector('.voucher-code-list').textContent.trim();
-          navigator.clipboard.writeText(text).then(() => alert('Disalin ke clipboard!'));
+          navigator.clipboard.writeText(text).then(() => alert('${ t("Kode sudah disalin.", "Codes copied.") }'));
         }
       </script>
     </div>

@@ -1,0 +1,85 @@
+<%
+  var title = t("File script", "Script files");
+  var currentPage = 'files';
+  var body = `
+    <div class="admin-page-header">
+      <div class="admin-page-title">${ t("File script", "Script files") }</div>
+    </div>
+
+    <div id="upload-error" class="alert alert-error" role="alert" style="display:none"></div>
+
+    <p class="text-muted mb-2">${ t("Upload script, lalu pakai link-nya di loader. Siapa pun yang punya link bisa membaca isi file.", "Upload a script, then use its link in your loader. Anyone with the link can read the file.") }</p>
+
+    <form id="upload-form" class="panel mb-3" style="max-width:600px">
+      <div class="form-group">
+        <label for="file">${ t("Upload file script (teks, maks. 2 MB)", "Upload a script file (text, max 2 MB)") }</label>
+        <input type="file" id="file" required>
+      </div>
+      <div class="form-group">
+        <label for="slug">${ t("Alamat link (opsional)", "Link address (optional)") }</label>
+        <input type="text" id="slug" class="mono-input" placeholder="df-autofarm.lua" maxlength="60" autocomplete="off" spellcheck="false">
+        <div class="text-xs text-muted mt-1">${ t("Link jadi /raw/alamat-kamu. Kosongkan untuk alamat acak. Alamat yang mudah ditebak bisa dibuka siapa saja yang menebaknya.", "The link becomes /raw/your-address. Leave empty for a random one. An easy-to-guess address can be opened by anyone who guesses it.") }</div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">Upload</button>
+    </form>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>${ t("Nama", "Name") }</th><th>Link</th><th>${ t("Diupload", "Uploaded") }</th><th></th></tr></thead>
+        <tbody>
+          ${ files.length === 0 ? `<tr><td colspan="4" style="text-align:center;padding:1.5rem" class="text-muted text-sm">${ t("Belum ada file. Pilih file di atas lalu klik Upload.", "No files yet. Choose a file above, then click Upload.") }</td></tr>` :
+            files.map(f => `
+              <tr>
+                <td>${ f.name }</td>
+                <td class="td-mono"><a class="raw-link" href="/raw/${ f.id }" target="_blank">/raw/${ f.id }</a></td>
+                <td>${ formatDatetime(f.createdAt) }</td>
+                <td>
+                  <div class="flex gap-1">
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="copyLink('/raw/${ f.id }', this)">${ t("Salin link", "Copy link") }</button>
+                    <form method="POST" action="/admin/files/${ f.id }/delete" onsubmit="return confirm('${ t("Hapus file ini? Link-nya akan mati.", "Delete this file? Its link will stop working.") }')">
+                      <button type="submit" class="btn btn-danger btn-sm">${ t("Hapus", "Delete") }</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            `).join('')
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <script>
+      document.querySelectorAll('.raw-link').forEach(a => { a.textContent = a.href; });
+
+      function copyLink(path, btn) {
+        const url = location.origin + path;
+        // clipboard hanya tersedia di https/localhost
+        if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => { btn.textContent = '${ t("Tersalin", "Copied") }'; });
+        else prompt('${ t("Salin link:", "Copy the link:") }', url);
+      }
+
+      function showError(msg) {
+        const el = document.getElementById('upload-error');
+        el.textContent = msg;
+        el.style.display = 'block';
+      }
+
+      document.getElementById('upload-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const file = document.getElementById('file').files[0];
+        if (file.size > 2 * 1024 * 1024) return showError('${ t("File terlalu besar (maks. 2 MB).", "The file is too large (max 2 MB).") }');
+        try {
+          const resp = await fetch('/admin/files?name=' + encodeURIComponent(file.name) + '&slug=' + encodeURIComponent(document.getElementById('slug').value.trim()), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/octet-stream' },
+            body: file,
+          });
+          if (resp.status === 201 || resp.redirected) return location.reload(); // redirected = sesi habis
+          showError((await resp.json()).error);
+        } catch (err) {
+          showError('${ t("Upload gagal. Coba lagi.", "Upload failed. Try again.") }');
+        }
+      });
+    </script>
+  `;
+%>
+<%- include('../layouts/admin', { title, currentPage, admin, body }) %>

@@ -1,0 +1,40 @@
+<%
+  const items = [
+    { q: t("Ada pembeli baru", "I have a new buyer"), dest: 'Voucher', href: '/admin/vouchers',
+      steps: [t("Buka Voucher, lalu klik Buat voucher.", "Open Voucher, then click Create voucher."), t("Pilih jenis script dan isi masa aktif dalam hari, misalnya 7 atau 30.", "Choose the script type and enter the validity in days, for example 7 or 30."), t("Klik Buat voucher, lalu salin kodenya.", "Click Create voucher, then copy the code."), t("Kirim kode ke pembeli bersama alamat halaman /redeem di website ini.", "Send the buyer the code and the address of the /redeem page on this site.")],
+      note: t("Jenis script belum ada di pilihan? Tambahkan dulu di menu Jenis script.", "Script type not listed? Add it first under Script types.") },
+    { q: t("Pembeli mau memperpanjang", "A buyer wants to extend"), dest: 'Voucher', href: '/admin/vouchers',
+      steps: [t("Buat voucher baru untuk jenis script yang sama.", "Create a new voucher for the same script type."), t("Kirim kodenya ke pembeli.", "Send the code to the buyer."), t("Pembeli memasukkannya di /redeem dengan username yang sama. Sisa harinya otomatis ditambah.", "The buyer enters it at /redeem with the same username. The days are added automatically.")],
+      note: t("Bisa juga tanpa voucher: buka Lisensi, cari username, klik Ubah, lalu ganti tanggalnya.", "You can also do it without a voucher: open Licenses, find the username, click Edit, then change the date.") },
+    { q: t("Pembeli lupa PIN", "A buyer forgot their PIN"), dest: t("Lisensi", "Licenses"), href: '/admin/licenses',
+      steps: [t("Buka Lisensi dan cari username pembeli.", "Open Licenses and search for the buyer username."), t("Lihat kolom PIN.", "Look at the PIN column."), t("Pastikan yang bertanya memang pemiliknya, baru kirim PIN lewat pesan pribadi.", "Confirm the person really owns the license, then send the PIN in a private message.")] },
+    { q: t("Pembeli mau ganti username", "A buyer wants to change username"), dest: t("Lisensi", "Licenses"), href: '/admin/licenses',
+      steps: [t("Buka Lisensi, cari username lama, lalu klik Ubah.", "Open Licenses, find the old username, then click Edit."), t("Isi username baru di bagian Ganti Username.", "Enter the new username under Change username."), t("Klik Ganti Username.", "Click Change username.")],
+      note: t("Supaya pembeli bisa menggantinya sendiri, buka Voucher, klik Buat voucher ganti username, lalu kirim kode CN- itu.", "To let the buyer do it themselves, open Voucher, click Create username change voucher, then send them the CN- code.") },
+    { q: t("Mau menghentikan akses pembeli", "I want to stop a buyer from using a script"), dest: t("Lisensi", "Licenses"), href: '/admin/licenses',
+      steps: [t("Buka Lisensi, cari username, lalu klik Ubah.", "Open Licenses, find the username, then click Edit."), t("Klik Bekukan lisensi.", "Click Suspend license."), t("Untuk membuka lagi, klik Aktifkan kembali di halaman yang sama.", "To undo it, click Reactivate on the same page.")] },
+    { q: t("Salah buat voucher", "I created a wrong voucher"), dest: 'Voucher', href: '/admin/vouchers',
+      steps: [t("Buka Voucher dan cari kodenya.", "Open Voucher and find the code."), t("Klik Batalkan di baris itu.", "Click Cancel on that row."), t("Buat voucher baru yang benar.", "Create a new, correct voucher.")],
+      note: t("Voucher yang sudah dipakai tidak bisa dibatalkan. Bekukan lisensinya kalau perlu.", "A used voucher cannot be cancelled. Suspend the license if needed.") },
+    { q: t("Mau upload script dan ambil link-nya", "I want to upload a script and get its link"), dest: t("File script", "Script files"), href: '/admin/files',
+      steps: [t("Buka File script, pilih file, lalu klik Upload.", "Open Script files, choose a file, then click Upload."), t("Klik Salin link di baris file itu.", "Click Copy link on that row."), t("Tempel link di loader kamu.", "Paste the link into your loader.")],
+      note: t("Siapa pun yang punya link bisa membaca isinya, jadi jangan simpan password di dalam script. Untuk update dengan link yang sama, pakai alamat link sendiri, hapus file lama, lalu upload lagi dengan alamat itu.", "Anyone with the link can read it, so never put passwords in a script. To update and keep the same link, set your own link address, delete the old file, then upload again with that address.") },
+    { q: t("Mau menjual script baru", "I want to sell a new script"), dest: t("Jenis script", "Script types"), href: '/admin/script-types',
+      steps: [t("Buka Jenis script.", "Open Script types."), t("Isi kode singkat, misalnya DF, dan nama lengkapnya.", "Enter a short code, for example DF, and the full name."), t("Klik Tambah. Setelah itu jenis ini bisa dipilih saat membuat voucher.", "Click Add. You can then choose this type when creating vouchers.")],
+      note: t("Kode ini harus sama dengan nilai \"sc\" yang dikirim loader saat memeriksa lisensi.", "This code must match the \"sc\" value your loader sends when it checks a license.") },
+    { q: t("Mau memasang pengumuman atau promo", "I want to post a notice or promo"), dest: t("Iklan pop-up", "Pop-up ad"), href: '/admin/ad-config',
+      steps: [t("Buka Iklan pop-up.", "Open Pop-up ad."), t("Isi judul dan isi pengumuman.", "Enter the title and the message."), t("Centang Tampilkan pop-up ke pembeli, lalu klik Simpan iklan.", "Tick Show the pop-up to buyers, then click Save pop-up.")] },
+    { q: t("Mau tahu siapa saja yang ganti username", "I want to see who changed their username"), dest: t("Riwayat username", "Username history"), href: '/admin/username-changes',
+      steps: [t("Buka Riwayat username.", "Open Username history."), t("Cari dengan username lama atau baru.", "Search by the old or new username.")] },
+  ];
+  const body = `
+    <div class="admin-page-header">
+      <div>
+        <h1 class="admin-page-title">${ t("Mau apa?", "What do you need?") }</h1>
+        <p class="text-muted">${ t("Klik salah satu untuk melihat langkahnya. Label di kanan adalah menu yang harus dibuka.", "Click one to see the steps. The label on the right is the menu to open.") }</p>
+      </div>
+    </div>
+    ${ include('../partials/guide', { items }) }
+  `;
+%>
+<%- include('../layouts/admin', { title: t('Panduan', 'Guide'), currentPage: 'panduan', admin, body }) %>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<%= lang %>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -16,17 +16,17 @@
       padding: 2rem;
     }
     .login-title {
-      font-family: var(--f-mono);
-      color: var(--c-accent);
-      font-size: var(--text-sm);
-      letter-spacing: 0.1em;
+      color: var(--c-heading);
+      font-size: var(--text-xl);
+      font-weight: 700;
       margin-bottom: 1.5rem;
     }
   </style>
+  <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';</script>
 </head>
 <body>
   <div class="login-card">
-    <div class="login-title">LUCIFER // ADMIN</div>
+    <div class="login-title">Lucifer Admin</div>
     <% if (error) { %>
       <div class="alert alert-error"><%= error %></div>
     <% } %>
@@ -40,9 +40,10 @@
         <input type="password" name="password" id="login-password" autocomplete="current-password">
       </div>
       <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; margin-top:0.5rem;">
-        Masuk
+        <%= t('Masuk', 'Log in') %>
       </button>
     </form>
+    <p class="mt-2"><a href="/lang/<%= t('en', 'id') %>"><%= t('English', 'Bahasa Indonesia') %></a></p>
   </div>
 </body>
 </html>

@@ -1,0 +1,13 @@
+<%# items: [{ q, dest, href, steps, note }] — teks statis dari view, bukan input user %>
+<div class="guide">
+  <% items.forEach((it) => { %>
+    <details>
+      <summary><span><%= it.q %></span><span class="guide__dest"><%= it.dest %></span></summary>
+      <div class="guide__body">
+        <ol><% it.steps.forEach((s) => { %><li><%= s %></li><% }) %></ol>
+        <% if (it.note) { %><p class="guide__note"><%= it.note %></p><% } %>
+        <a href="<%= it.href %>" class="btn btn-primary btn-sm"><%= t('Buka', 'Open') %> <%= it.dest %></a>
+      </div>
+    </details>
+  <% }) %>
+</div>

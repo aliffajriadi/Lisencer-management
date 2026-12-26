@@ -1,0 +1,26 @@
+<%
+  const discord = 'https://discord.gg/rYawgzM4KE';
+  const items = [
+    { q: t("Saya baru beli dan mau mengaktifkan script", "I just bought and want to activate my script"), dest: t("Pakai voucher", "Use voucher"), href: '/redeem',
+      steps: [t("Siapkan kode voucher dari admin, contohnya DF-7D-XXXXXX.", "Get your voucher code from the admin, for example DF-7D-XXXXXX."), t("Buka Pakai voucher.", "Open Use voucher."), t("Isi kode voucher, lalu klik Lanjut.", "Enter the voucher code, then click Continue."), t("Di kotak yang muncul, isi username Lucifer kamu lalu klik Aktifkan voucher.", "In the box that appears, enter your Lucifer username and click Activate voucher."), t("Periksa username, lalu konfirmasi.", "Check the username, then confirm."), t("Simpan PIN yang muncul, lalu jalankan script di Lucifer.", "Save the PIN that appears, then run the script in Lucifer.")],
+      note: t("Pastikan username benar sebelum klik. Satu kode hanya bisa dipakai sekali.", "Check the username before clicking. Each code works only once.") },
+    { q: t("Saya mau lihat sisa masa aktif", "I want to see how much time is left"), dest: t("Cek lisensi", "Check license"), href: '/check',
+      steps: [t("Buka Cek lisensi.", "Open Check license."), t("Isi username Lucifer kamu, lalu klik Cek.", "Enter your Lucifer username, then click Check."), t("Lihat kolom Sisa dan Status.", "Look at the Left and Status columns.")],
+      note: t("Aktif: script bisa dipakai. Habis: perlu diperpanjang. Dibekukan: hubungi admin.", "Active: the script works. Expired: extend it. Suspended: contact the admin.") },
+    { q: t("Saya mau memperpanjang", "I want to extend"), dest: t("Pakai voucher", "Use voucher"), href: '/redeem',
+      steps: [t("Beli voucher baru untuk script yang sama.", "Buy a new voucher for the same script."), t("Buka Pakai voucher.", "Open Use voucher."), t("Isi kode voucher baru, lalu klik Lanjut.", "Enter the new voucher code, then click Continue."), t("Isi username yang sama seperti sebelumnya, klik Aktifkan voucher, lalu konfirmasi.", "Enter the same username as before, click Activate voucher, then confirm.")],
+      note: t("Sisa hari yang lama tidak hilang. Hari baru ditambahkan ke masa aktif yang masih ada.", "You keep your remaining days. The new days are added on top.") },
+    { q: t("Saya mau ganti username", "I want to change my username"), dest: t("Kelola lisensi", "Manage license"), href: '/manage',
+      steps: [t("Minta voucher ganti username ke admin. Kodenya diawali CN-.", "Ask the admin for a username change voucher. The code starts with CN-."), t("Buka Kelola lisensi dan masuk dengan PIN.", "Open Manage license and log in with your PIN."), t("Klik Ganti username.", "Click Change username."), t("Isi username baru dan kode CN-, lalu klik Ganti username.", "Enter the new username and the CN- code, then click Change username.")] },
+    { q: t("Saya lupa PIN", "I forgot my PIN"), dest: 'Discord', href: discord,
+      steps: [t("Coba buka Kelola lisensi di perangkat yang dulu kamu pakai. PIN mungkin masih tersimpan di sana.", "Open Manage license on the device you used before. The PIN may still be saved there."), t("Kalau tidak ada, hubungi admin lewat Discord dan sebutkan username kamu.", "If not, contact the admin on Discord and tell them your username.")] },
+    { q: t("Kode voucher saya ditolak", "My voucher code is rejected"), dest: 'Discord', href: discord,
+      steps: [t("Periksa lagi kodenya, termasuk tanda hubung (-).", "Check the code again, including the hyphens (-)."), t("Buka Cek lisensi. Mungkin kode sudah masuk dan lisensimu sudah aktif.", "Open Check license. The code may have gone through and your license is already active."), t("Kalau masih gagal, kirim kode dan pesan error-nya ke admin lewat Discord.", "If it still fails, send the code and the error message to the admin on Discord.")] },
+  ];
+  const body = `
+    <h1 class="page-title">${ t("Mau apa?", "What do you need?") }</h1>
+    <p class="page-subtitle">${ t("Pilih yang kamu butuhkan. Label di kanan adalah halaman yang harus dibuka.", "Pick what you need. The label on the right is the page to open.") }</p>
+    ${ include('../partials/guide', { items }) }
+  `;
+%>
+<%- include('../layouts/main', { title: t('Panduan | Lucifer License', 'Guide · Lucifer License'), currentPage: 'panduan', body }) %>

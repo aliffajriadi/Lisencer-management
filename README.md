@@ -10,13 +10,13 @@ pnpm install
 
 # 2. Copy env
 cp .env.example .env
-# Edit .env — ganti SESSION_SECRET dengan string acak panjang
+# Edit .env — isi DATABASE_URL (MySQL) dan ganti SESSION_SECRET dengan string acak panjang
 
-# 3. Push database schema
+# 3. Push database schema (database MySQL harus sudah bisa diakses)
 pnpm prisma db push
 
 # 4. Buat admin pertama
-pnpm seed:admin
+pnpm seed:admin   # lupa password? jalankan lagi dengan username yang sama
 
 # 5. Jalankan
 pnpm dev
@@ -30,7 +30,12 @@ App berjalan di `http://localhost:3000`
 |-----|-----------|
 | `GET /check` | Cek status lisensi (publik) |
 | `GET /redeem` | Form redeem voucher (publik) |
+| `GET /lang/en`, `/lang/id` | Ganti bahasa (tersimpan di cookie) |
+| `GET /panduan` | Panduan untuk pembeli (publik) |
+| `GET /admin/panduan` | Panduan untuk admin |
 | `GET /admin` | Dashboard admin |
+| `GET /admin/files` | Upload file script, dapat link `/raw/<id>` |
+| `GET /raw/:id` | Isi file script sebagai teks (publik) |
 | `POST /api/license/verify` | API untuk loader.lua |
 
 ## API Verify

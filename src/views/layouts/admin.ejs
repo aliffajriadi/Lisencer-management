@@ -1,43 +1,38 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="<%= lang %>">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= title || 'Admin' %> — Lucifer Admin</title>
   <meta name="robots" content="noindex, nofollow">
   <link rel="stylesheet" href="/css/style.css">
+  <script>document.documentElement.dataset.theme = localStorage.getItem('theme') || 'dark';</script>
 </head>
 <body>
 <div class="admin-layout">
   <!-- Sidebar -->
   <aside class="admin-sidebar">
-    <div class="sidebar-logo">LUCIFER//ADMIN</div>
-    <nav class="sidebar-nav">
-      <div class="sidebar-section-label">Menu</div>
-      <a href="/admin" class="<%= currentPage === 'dashboard' ? 'active' : '' %>">
-        ⬜ Dashboard
-      </a>
-      <div class="sidebar-section-label">Data</div>
-      <a href="/admin/licenses" class="<%= currentPage === 'licenses' ? 'active' : '' %>">
-        ◈ Lisensi
-      </a>
-      <a href="/admin/vouchers" class="<%= currentPage === 'vouchers' ? 'active' : '' %>">
-        ◇ Voucher
-      </a>
-      <a href="/admin/script-types" class="<%= currentPage === 'script-types' ? 'active' : '' %>">
-        ◆ Jenis Script
-      </a>
-      <a href="/admin/username-changes" class="<%= currentPage === 'username-changes' ? 'active' : '' %>">
-        ↪ Ganti Username
-      </a>
-      <a href="/admin/ad-config" class="<%= currentPage === 'ad-config' ? 'active' : '' %>">
-        📢 Pengaturan Iklan
-      </a>
+    <div class="sidebar-logo">Lucifer Admin</div>
+    <button type="button" class="btn btn-ghost btn-sm admin-menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="adminNav">Menu</button>
+    <nav class="sidebar-nav" id="adminNav">
+      <div class="sidebar-section-label"><%= t("Sehari-hari", "Daily") %></div>
+      <a href="/admin" class="<%= currentPage === 'dashboard' ? 'active' : '' %>"><%= t("Beranda", "Home") %></a>
+      <a href="/admin/vouchers" class="<%= currentPage === 'vouchers' ? 'active' : '' %>">Voucher</a>
+      <a href="/admin/licenses" class="<%= currentPage === 'licenses' ? 'active' : '' %>"><%= t("Lisensi", "Licenses") %></a>
+      <div class="sidebar-section-label">Script</div>
+      <a href="/admin/files" class="<%= currentPage === 'files' ? 'active' : '' %>"><%= t("File script", "Script files") %></a>
+      <a href="/admin/script-types" class="<%= currentPage === 'script-types' ? 'active' : '' %>"><%= t("Jenis script", "Script types") %></a>
+      <div class="sidebar-section-label"><%= t("Lainnya", "More") %></div>
+      <a href="/admin/ad-config" class="<%= currentPage === 'ad-config' ? 'active' : '' %>"><%= t("Iklan pop-up", "Pop-up ad") %></a>
+      <a href="/admin/username-changes" class="<%= currentPage === 'username-changes' ? 'active' : '' %>"><%= t("Riwayat username", "Username history") %></a>
+      <a href="/admin/panduan" class="<%= currentPage === 'panduan' ? 'active' : '' %>"><%= t("Panduan", "Guide") %></a>
     </nav>
     <div class="sidebar-bottom">
-      <div class="sidebar-admin-name">Login sebagai <strong><%= admin %></strong></div>
+      <div class="sidebar-admin-name"><%= t("Login sebagai", "Signed in as") %> <strong><%= admin %></strong></div>
+      <button type="button" id="themeToggle" class="btn btn-ghost btn-sm mb-1" style="width:100%"><%= t("Ganti tema terang/gelap", "Light / dark theme") %></button>
+      <a href="/lang/<%= t('en', 'id') %>" class="btn btn-ghost btn-sm mb-1" style="width:100%"><%= t('English', 'Bahasa Indonesia') %></a>
       <form method="POST" action="/admin/logout">
-        <button type="submit" class="btn btn-ghost btn-sm" style="width:100%">Logout</button>
+        <button type="submit" class="btn btn-ghost btn-sm" style="width:100%"><%= t("Keluar", "Log out") %></button>
       </form>
     </div>
   </aside>
@@ -47,5 +42,16 @@
     <%- body %>
   </main>
 </div>
+<script>
+  document.getElementById('menuToggle').addEventListener('click', (e) => {
+    const open = document.querySelector('.admin-sidebar').classList.toggle('open');
+    e.currentTarget.setAttribute('aria-expanded', open);
+  });
+  document.getElementById('themeToggle').addEventListener('click', () => {
+    const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('theme', theme);
+  });
+</script>
 </body>
 </html>

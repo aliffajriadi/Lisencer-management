@@ -17,7 +17,7 @@ async function main() {
   const admins = await prisma.adminUser.findMany({ select: { username: true } });
   if (admins.length) console.log(`Admin yang sudah ada: ${admins.map((a) => a.username).join(', ')}\nPakai username itu untuk reset password.\n`);
 
-  const username = (await question('Admin username: ')).trim();
+  const username = (await question('Admin username: ')).trim(); //asdwadwad
   if (!username) { console.error('Username cannot be empty.'); process.exit(1); }
 
   const password = (await question('Admin password: ')).trim();
